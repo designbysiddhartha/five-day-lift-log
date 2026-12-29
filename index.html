@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Five-day lift log</title>
+<meta name="claude:search" content="A workout tracker for a five-day muscle growth program: upper, lower, push, pull, legs. A home screen shows the week, body weight, today's sets as a ring, and protein, sleep and cardio. You log weight and reps set by set, get a rest timer and a suggested next weight, and see a training calendar and lift charts. Soft grey page with white rounded cards, black and coral circles and a round bottom menu. Also called a gym log, fitness dashboard or workout diary.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400..800&display=swap">
+<style>
+/* One rule for colour: black = done, coral = now, grey = not yet. Light in every mode, to match the chosen look. */
+:root{color-scheme:light;
+/* primitives */ --grey-0:#fff;--grey-1:#f1f1f2;--grey-2:#e6e6e8;--grey-5:#66666a;--grey-9:#1a1a1c;--coral:#d2432c;
+/* meaning */ --bg:var(--grey-1);--card:var(--grey-0);--ink:var(--grey-9);--mut:var(--grey-5);--done:var(--grey-9);--now:var(--coral);--idle:var(--grey-2);--on:var(--grey-0);--line:var(--grey-2);
+/* parts */ --r-card:24px;--r-tile:18px;--gap:12px;--pad:16px}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "DM Sans","Helvetica Neue",Arial,sans-serif;display:grid;grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr);-webkit-text-size-adjust:100%}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+h1{font-size:30px;line-height:1.1;font-weight:700;letter-spacing:-.03em}
+h2{font-size:21px;line-height:1.2;font-weight:700;letter-spacing:-.02em}
+button,input,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;text-align:inherit}
+button:active{opacity:.6}button:disabled{cursor:default}
+:focus-visible{outline:3px solid var(--now);outline-offset:2px}
+svg{display:block}.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.mut{color:var(--mut)}.now{color:var(--now);font-weight:600}
+.cap{font-size:13px;line-height:1.2;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);font-weight:500}
+.mono{font-family:"DM Mono",ui-monospace,Menlo,monospace;font-size:13px;letter-spacing:-.02em;white-space:nowrap}
+.big{font-size:46px;line-height:1;font-weight:700;letter-spacing:-.05em;font-variant-numeric:tabular-nums}.big small{font-size:18px;font-weight:400;letter-spacing:0;margin-left:4px}
+.card{background:var(--card);border-radius:var(--r-card);padding:var(--pad);display:block;width:100%}
+.pill{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:99px;background:var(--done);color:var(--on);font-weight:600;text-align:center}
+.pill.soft{background:var(--bg);color:var(--ink)}
+.link{min-height:44px;padding:0 4px;font-weight:600;color:var(--mut);text-decoration:underline;text-underline-offset:4px}
+.round{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--idle);flex:none}
+main{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+.wrap{max-width:560px;margin:0 auto;padding:4px 16px 20px;display:grid;gap:var(--gap)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media(min-width:900px){.wrap.two{max-width:1040px;grid-template-columns:1fr 1fr;align-items:start}.col{display:grid;gap:var(--gap)}}
+@media(max-width:899px){.col{display:contents}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500 9.500-10"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></symbol><symbol id="i-lift" viewBox="0 0 24 24"><path d="M2 12h2M20 12h2M9 12h6M4 9v6M20 9v6M7 6.500v11M17 6.500v11"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-11"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10.500h16M8 3.500v4M16 3.500v4"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></symbol></defs></svg>
+
+<style>
+header>div{max-width:560px;margin:0 auto;padding:12px 16px 8px;display:flex;align-items:center;gap:8px;min-height:64px}
+@media(min-width:900px){header>div{max-width:1040px}}
+#top{flex:1;display:flex;align-items:center;gap:8px}#top h1{flex:1}#top .pill{min-height:44px;padding:0 16px}
+claude-share:not(:defined){display:none}
+#warn{padding:10px 16px;background:var(--now);color:var(--on);font-weight:600}
+</style>
+<header><div><div id="top"></div><claude-share></claude-share></div><p id="warn" role="alert" hidden></p></header>
+
+<style>
+/* Home */
+.strip{display:grid;grid-template-columns:repeat(7,1fr);justify-items:center;padding:0 0 4px}
+.strip button{display:grid;justify-items:center;gap:6px;width:100%}.strip small{font-size:13px;color:var(--mut)}
+.dot{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;background:var(--idle);color:var(--ink)}
+.dot.d{background:var(--done);color:var(--on)}.dot.n{background:var(--now);color:var(--on)}.dot.d.n{background:var(--done);box-shadow:0 0 0 2px var(--bg),0 0 0 5px var(--now)}
+.dot.s{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}button:disabled .dot{background:none;color:var(--mut)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch}.split>div:first-child{display:grid;align-content:space-between;gap:10px}
+.split>div+div{border-left:1px solid var(--line);padding-left:16px}
+.bars{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;height:116px;justify-items:center;text-align:center;font-size:12px;font-weight:600}
+.bars>span{display:grid;grid-template-rows:1fr auto;gap:6px;justify-items:center}.bars i{width:11px;border-radius:9px;background:var(--idle);position:relative;overflow:hidden}
+.bars i::after{content:"";position:absolute;inset:auto 0 0;height:var(--h);border-radius:9px;background:var(--done)}.bars .now i::after{background:var(--now)}.bars .now{color:var(--ink)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}.pair.w{grid-template-columns:.85fr 1.150fr}.pair .card{display:grid;align-content:space-between;gap:10px}
+.ring{position:relative;width:min(100%,118px);margin:0 auto}.ring svg{width:100%}.ring path{fill:none;stroke-width:13;stroke-linecap:round;stroke:var(--idle)}.ring path+path{stroke:var(--now)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:22px;letter-spacing:-.03em}
+.goal{display:grid;gap:8px;width:100%;min-height:44px;align-content:center}.goal>span{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.goal i{height:5px;border-radius:5px;background:linear-gradient(var(--c,var(--now)),var(--c,var(--now))) 0/var(--w) 100% no-repeat var(--idle);display:block}.goal.ok{--c:var(--done)}
+@media(max-width:379px){.pair.w .cap,.pair.w .mono{font-size:12px;letter-spacing:0}.pair.w .mono{letter-spacing:-.05em}.pair.w .card{padding:14px}.dot{width:38px;height:38px}}
+/* Workout */
+.chips{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.chips button{min-height:46px;border-radius:99px;background:var(--card);font-weight:600;font-size:15px;letter-spacing:-.02em;display:flex;align-items:center;justify-content:center;gap:3px}
+.chips .ic{width:13px;height:13px;stroke-width:3.600}.chips .d{background:var(--done);color:var(--on)}.chips [aria-pressed=true]{background:var(--now);color:var(--on)}
+.ex{width:100%;min-height:66px;display:flex;align-items:center;gap:12px;padding:10px 0}.exs li+li{border-top:1px solid var(--line)}.exs{padding-block:4px}
+.ex>span:nth-child(2){flex:1}.ex b{display:block;line-height:1.250;font-weight:600}.ex small{font-size:15px;color:var(--mut)}.ex .dot .ic{width:20px;height:20px;stroke-width:2.600}
+.sets{display:flex;flex-wrap:wrap;gap:12px 8px;margin-top:14px}.sets button{width:58px;display:grid;justify-items:center;gap:5px}.sets small{font-size:13px;line-height:1.200;color:var(--mut);white-space:nowrap;letter-spacing:-.03em}
+.sets .dot{width:46px;height:46px;font-size:17px}.sets .ed .dot{box-shadow:0 0 0 2px var(--card),0 0 0 5px var(--now)}.sets button:disabled .dot{background:var(--idle);color:var(--mut)}.sets .add .dot{background:none;box-shadow:inset 0 0 0 1.500px var(--idle)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.tile{background:var(--bg);border-radius:var(--r-tile);padding:12px;display:grid;gap:6px;justify-items:center}
+.tile label{display:flex;align-items:baseline;justify-content:center;gap:5px;width:100%;cursor:text}.tile input{height:48px;border:0;border-radius:12px;background:none;text-align:center;font-size:42px;font-weight:700;letter-spacing:-.05em;padding:0;font-variant-numeric:tabular-nums}
+.tile input::placeholder{color:var(--mut)}.pm{display:flex;gap:10px}.pm button,.step button{width:54px;height:54px;border-radius:50%;background:var(--card);display:grid;place-items:center}
+.go{width:100%;min-height:58px;font-size:18px;margin-top:12px}.err{margin-top:10px;color:var(--now);font-weight:600}
+.hint{margin-top:6px}.logr>.row{justify-content:space-between;margin:4px 0 -8px}
+@keyframes pop{from{transform:scale(.6)}}.pop{animation:pop .3s cubic-bezier(.2,.9,.3,1.300)}
+/* Daily sheet and dialogs */
+dialog{border:0;padding:20px 16px 24px;background:var(--card);color:var(--ink);width:100%;max-width:560px;max-height:90%;margin:auto auto 0;border-radius:28px 28px 0 0}
+@media(min-width:600px){dialog{margin:auto;border-radius:28px;padding:24px;max-width:480px}}
+dialog::backdrop{background:rgba(26,26,28,.45)}dialog h2+p{margin-top:6px}
+.day li{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.day li>div:first-child{flex:1}.day b{display:flex;align-items:center;gap:6px;font-weight:600}.day b .ic{width:18px;height:18px;stroke-width:3}.day small{display:block;font-size:14px;line-height:1.300;color:var(--mut)}
+.step{display:grid;grid-template-columns:46px 78px 46px;gap:4px;align-items:center}.step button{width:46px;height:46px;background:var(--bg)}.step label{text-align:center;line-height:1}.step input{width:100%;height:32px;border:0;border-radius:8px;background:none;text-align:center;font-size:23px;font-weight:700;letter-spacing:-.03em;padding:0}.step label span{font-size:13px;color:var(--mut)}
+.opt{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:54px;border-bottom:1px solid var(--line);font-weight:600}
+.field{display:grid;gap:6px;margin-top:14px;font-weight:600}.field input,.field textarea{width:100%;min-height:48px;padding:10px 14px;border:0;border-radius:14px;background:var(--bg);font-size:16px;font-weight:500}
+/* Progress and settings */
+.calh{display:flex;align-items:center;justify-content:space-between}.calh .round{background:var(--bg)}.calh button:disabled{opacity:.35}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);justify-items:center;gap:6px 0;margin-top:12px}.cal>span{font-size:13px;color:var(--mut)}.cal button{display:grid;justify-items:center;gap:3px;min-height:58px;align-content:start;width:100%}.cal small{font-size:12px;line-height:1.200;color:var(--mut)}
+.cal .dot{width:38px;height:38px}.cal .dot.d.n{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--now)}
+.goals{display:grid;gap:10px;margin-top:8px}.lift{border-bottom:1px solid var(--line)}.lift:last-child{border:0}.lift>button{width:100%;min-height:68px;display:grid;grid-template-columns:minmax(0,1fr) 78px;gap:12px;align-items:center;padding:8px 0}
+.lift b{display:block;font-weight:600;line-height:1.250}.lift small{font-size:15px;color:var(--mut);display:block}.lift .now{color:var(--now)}.lift ul{margin:8px 0 12px}.lift li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:15px}
+.spark{stroke:var(--ink);fill:none;stroke-width:2.500;stroke-linecap:round;stroke-linejoin:round}.plot{height:180px;margin-top:8px}.plot svg{width:100%;height:180px;overflow:visible}.plot text{fill:var(--mut);font-size:13px;font-family:inherit}.plot .last{fill:var(--now);font-weight:700;font-size:16px}
+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.set:last-child{border:0}.set>span{font-weight:600}.picker{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 14px 0 20px;border-radius:99px;background:var(--bg);font-weight:600;text-align:right}.picker .ic{width:18px;height:18px;color:var(--mut)}
+.opts{margin-top:8px}.opt .dot{width:32px;height:32px}.opt .dot .ic{width:16px;height:16px;stroke-width:3}.opts .opt:last-child{border:0}
+.weeks{display:grid;grid-template-columns:repeat(6,1fr);justify-items:center;gap:10px 0;margin-top:16px}.weeks .dot{width:46px;height:46px}
+input[type=file]{padding:8px}input[type=file]::file-selector-button{border:0;border-radius:99px;background:var(--done);color:var(--on);font:inherit;font-weight:600;min-height:36px;padding:0 16px;margin-right:12px;cursor:pointer}
+.seg{display:inline-flex;border-radius:99px;background:var(--bg);padding:3px}.seg button{min-height:44px;min-width:56px;border-radius:99px;text-align:center;font-weight:600}.seg [aria-pressed=true]{background:var(--done);color:var(--on)}
+details{border-bottom:1px solid var(--line)}details:last-child{border:0}summary{min-height:54px;display:flex;align-items:center;justify-content:space-between;font-weight:600;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}details[open] summary .ic{transform:rotate(180deg)}details li{padding:5px 0}details>*:last-child{margin-bottom:14px}
+.pick{display:flex;align-items:center;gap:12px}.pick span:first-child{flex:1}.pick b{display:block;font-size:21px;letter-spacing:-.02em}.pick .round{background:var(--done);color:var(--on)}
+</style>
+<main id="main"></main>
+
+<style>
+#rest{max-width:528px;width:calc(100% - 32px);margin:0 auto 4px;background:var(--done);color:var(--on);border-radius:99px;position:relative;overflow:hidden}
+#rest i{position:absolute;inset:0;transform-origin:left;background:var(--now)}#rest div{position:relative;padding:4px 8px 4px 22px;display:flex;align-items:center;gap:2px}
+#rest b{flex:1;font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}#rest button{min-height:48px;padding:0 12px;font-weight:600}
+nav{padding:8px 0 calc(12px + env(safe-area-inset-bottom,0px))}nav div{display:flex;justify-content:center;gap:18px}
+nav a{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--ink)}nav a[aria-current]{box-shadow:inset 0 0 0 2px var(--ink)}nav[hidden],#toast[hidden],#rest[hidden]{display:none}
+#toast{position:fixed;top:8px;left:16px;right:16px;margin:0 auto;max-width:440px;background:var(--done);color:var(--on);border-radius:99px;padding:4px 10px 4px 22px;min-height:52px;display:flex;align-items:center;gap:8px;font-weight:500;z-index:5}
+#toast span{flex:1}#toast button{min-height:44px;padding:0 12px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+</style>
+<div id="rest" hidden><i></i><div><b id="restt" role="timer"></b><button data-a="rest+">Add 30 s</button><button data-a="restx" id="restx">Skip</button></div></div>
+<nav aria-label="Main"><div>
+<a href="#home" data-t="home" title="Home"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span class="sr">Home</span></a>
+<a href="#workout" data-t="workout" title="Workout"><svg class="ic" aria-hidden="true"><use href="#i-lift"/></svg><span class="sr">Workout</span></a>
+<a href="#progress" data-t="progress" title="Progress"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg><span class="sr">Progress</span></a>
+<a href="#setup" data-t="setup" title="Settings and guide"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg><span class="sr">Settings and guide</span></a></div></nav>
+<div id="toast" role="status" hidden></div>
+<dialog id="dlg"></dialog>
+
+<script>
+{
+// ---------- Program (from the "Five-day muscle growth program" document) ----------
+// PLAN[level][workout] = [name, kind, sets, low reps, high reps, reps left, big lift?]
+const PLAN = [
+ [
+  [["Machine or dumbbell chest press","press",3,8,12,"2–3",1],["Lat pulldown","pulldown",3,8,12,"2–3",1],["Seated dumbbell shoulder press","ohp",2,8,12,"2–3",1],["Triceps pushdown","tri",2,10,15,"2–3",0],["Dumbbell curl","curl",2,10,15,"2–3",0]],
+  [["Leg press","legpress",3,8,12,"2–3",1],["Dumbbell Romanian deadlift","hinge",3,8,12,"3",1],["Leg extension","legext",2,10,15,"2–3",0],["Standing calf raise","calf",3,10,15,"2–3",0],["Cable or machine crunch","abs",2,10,15,"2–3",0]],
+  [["Incline dumbbell press","press",3,8,12,"2–3",1],["Machine or cable chest fly","fly",2,10,15,"2–3",0],["Dumbbell lateral raise","lateral",3,12,20,"2–3",0],["Overhead cable triceps extension","tri",2,10,15,"2–3",0]],
+  [["Seated cable row","row",3,8,12,"2–3",1],["Neutral-grip pulldown","pulldown",2,8,12,"2–3",1],["Reverse fly machine","rear",3,12,20,"2–3",0],["Cable curl","curl",2,10,15,"2–3",0]],
+  [["Goblet squat","squat",3,8,12,"2–3",1],["Hip thrust","thrust",2,8,12,"2–3",1],["Seated leg curl","legcurl",3,10,15,"2–3",0],["Standing calf raise","calf",2,10,15,"2–3",0],["Cable or machine crunch","abs",2,10,15,"2–3",0]]
+ ],
+ [
+  [["Barbell or dumbbell bench press","press",3,6,10,"2",1],["Chest-supported row","row",3,8,12,"1–2",1],["Seated dumbbell shoulder press","ohp",2,8,12,"2",1],["Lat pulldown","pulldown",3,8,12,"1–2",1],["Dumbbell lateral raise","lateral",2,12,20,"1–2",0],["Overhead cable triceps extension","tri",3,10,15,"1–2",0],["Incline dumbbell curl","curl",2,10,15,"1–2",0]],
+  [["Barbell squat or hack squat","squat",4,6,10,"2",1],["Romanian deadlift","hinge",3,8,12,"2",1],["Leg extension","legext",3,10,15,"1–2",0],["Seated leg curl","legcurl",3,10,15,"1–2",0],["Standing calf raise","calf",3,8,12,"1–2",0]],
+  [["Incline dumbbell press","press",4,8,12,"2",1],["Machine chest press","press",2,8,12,"1–2",1],["Cable fly","fly",2,12,15,"1–2",0],["Lateral raise (dumbbell or cable)","lateral",4,12,20,"1–2",0],["Triceps pushdown","tri",2,10,15,"1–2",0]],
+  [["Pull-up or lat pulldown","pulldown",3,6,10,"2",1],["Seated cable row","row",3,8,12,"1–2",1],["Reverse fly (machine or cable)","rear",3,12,20,"1–2",0],["Preacher curl","curl",3,8,12,"1–2",0],["Cable crunch","abs",3,10,15,"1–2",0]],
+  [["Leg press","legpress",3,10,15,"2",1],["Hip thrust","thrust",3,8,12,"1–2",1],["Bulgarian split squat","squat",2,8,12,"2",1],["Seated leg curl","legcurl",3,10,15,"1–2",0],["Standing calf raise","calf",3,12,20,"1–2",0],["Hanging knee raise","abs",2,10,15,"1–2",0]]
+ ],
+ [
+  [["Barbell or dumbbell bench press","press",4,5,8,"1–2",1],["Chest-supported row","row",4,6,10,"1–2",1],["Lat pulldown","pulldown",3,8,12,"1",1],["Lateral raise (dumbbell or cable)","lateral",3,12,20,"0–1",0],["Overhead cable triceps extension","tri",3,10,15,"0–1",0],["Incline dumbbell curl","curl",3,10,15,"0–1",0]],
+  [["Barbell squat or hack squat","squat",4,5,8,"1–2",1],["Romanian deadlift","hinge",4,6,10,"2",1],["Leg extension","legext",3,10,15,"0–1",0],["Seated leg curl","legcurl",3,10,15,"0–1",0],["Standing calf raise","calf",4,8,12,"0–1",0]],
+  [["Incline dumbbell or barbell press","press",4,6,10,"1–2",1],["Machine chest press","press",3,8,12,"1",1],["Seated dumbbell shoulder press","ohp",2,8,12,"1–2",1],["Cable fly","fly",3,12,15,"0–1",0],["Cable lateral raise","lateral",4,12,20,"0–1",0],["Triceps pushdown","tri",3,10,15,"0–1",0]],
+  [["Weighted pull-up or lat pulldown","pulldown",4,6,10,"1–2",1],["Seated cable row","row",4,8,12,"1",1],["Reverse fly (machine or cable)","rear",4,12,20,"0–1",0],["Preacher curl","curl",3,8,12,"0–1",0],["Hammer curl","curl",2,10,15,"0–1",0],["Cable crunch","abs",3,10,15,"1",0]],
+  [["Leg press","legpress",4,8,12,"1–2",1],["Hip thrust","thrust",3,8,12,"1",1],["Bulgarian split squat","squat",3,8,12,"1–2",1],["Seated leg curl","legcurl",4,10,15,"0–1",0],["Standing calf raise","calf",4,12,20,"0–1",0],["Hanging knee raise","abs",3,10,15,"1",0]]
+ ]
+];
+const LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
+const NAMES = ['Upper body', 'Lower body', 'Push', 'Pull', 'Legs'];
+const SHORT = ['Upper', 'Lower', 'Push', 'Pull', 'Legs'];
+// kind: [muscles trained directly (1 set), muscles that help (half a set)]
+const WORKS = {press:[['Chest'],['Triceps','Front delts']],fly:[['Chest'],[]],ohp:[['Front delts'],['Triceps','Side delts']],lateral:[['Side delts'],[]],row:[['Back'],['Biceps','Rear delts']],pulldown:[['Back'],['Biceps']],rear:[['Rear delts'],[]],tri:[['Triceps'],[]],curl:[['Biceps'],[]],squat:[['Quads','Glutes'],[]],legpress:[['Quads'],['Glutes']],legext:[['Quads'],[]],hinge:[['Hamstrings'],['Glutes']],legcurl:[['Hamstrings'],[]],thrust:[['Glutes'],[]],calf:[['Calves'],[]],abs:[['Abs'],[]]};
+const MUSCLES = ['Chest','Back','Quads','Hamstrings','Glutes','Biceps','Triceps','Side delts','Rear delts','Calves'];
+const SWAPS = {press:['Dumbbell press','Weighted push-up'],pulldown:['Assisted pull-up','Single-arm cable pulldown'],row:['One-arm dumbbell row','Machine row'],ohp:['Machine shoulder press','Landmine press'],squat:['Hack squat','Smith machine squat','Goblet squat'],legpress:['Hack squat','Smith machine squat','Goblet squat'],hinge:['45° back extension','Good morning'],legcurl:['Lying leg curl','Sliding or ball leg curl'],thrust:['Glute bridge','Cable pull-through'],calf:['Straight-leg calf press'],rear:['Bent-over reverse fly','Cable face pull'],incline:['Incline machine press','Low-to-high cable press'],overhead:['Overhead dumbbell extension']};
+const swapsFor = e => /^incline.*press/i.test(e.base) ? SWAPS.incline : /overhead/i.test(e.base) ? SWAPS.overhead : SWAPS[e.kind] || [];
+
+// ---------- Helpers ----------
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const ic = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const pad = n => String(n).padStart(2, '0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const toDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = toDate(s); d.setDate(d.getDate() + n); return iso(d); };
+const gap = (a, b) => Math.round((toDate(a) - toDate(b)) / 864e5);
+const say = (s, o = {day: 'numeric', month: 'short'}) => toDate(s).toLocaleDateString(undefined, o);
+const r2 = n => Math.round(n * 100) / 100;
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const LB = 2.2046226218;
+const show = kg => S.unit === 'lb' ? r2(Math.round(kg * LB * 20) / 20) : r2(kg);      // stored in kg, shown in the chosen unit
+const store = v => S.unit === 'lb' ? v / LB : v;
+const wt = kg => kg > 0 ? `${show(kg)} ${S.unit}` : 'body weight';
+const e1 = s => s.w > 0 ? s.w * (1 + s.r / 30) : 0;                                    // Epley estimate of a one-rep max
+const firstDay = (() => { try { const l = new Intl.Locale(navigator.language); return ((l.getWeekInfo?.() || l.weekInfo).firstDay) % 7; } catch { return 1; } })();
+const weekStart = s => addDays(s, -((toDate(s).getDay() - firstDay + 7) % 7));
+
+// ---------- Saved data ----------
+const KEY = 'five-day-lift-log-v1';
+const fresh = () => ({v: 1, unit: 'kg', step: 2.5, prog: null, pri: ['', ''], swaps: {}, days: {}, draft: null, rest: null});
+const num = (x, lo, hi) => typeof x === 'number' && isFinite(x) && x >= lo && x <= hi ? x : null;
+// Rebuilds saved or restored data field by field, so a damaged or edited file can't break the page.
+function clean(o) {
+  if (!o || typeof o !== 'object' || typeof o.days !== 'object') return null;
+  const s = fresh();
+  s.unit = o.unit === 'lb' ? 'lb' : 'kg'; s.step = num(o.step, .25, 20) ?? (s.unit === 'lb' ? 5 : 2.5);
+  const lv = x => [0, 1, 2].includes(x) ? x : 0;
+  if (o.prog) s.prog = {id: num(o.prog.id, 0, 1e15) ?? 1, level: lv(o.prog.level), week0: num(o.prog.week0, 1, 999) ?? 1};
+  if (Array.isArray(o.pri)) s.pri = [0, 1].map(i => MUSCLES.includes(o.pri[i]) ? o.pri[i] : '');
+  for (const k in o.swaps || {}) if (/^\d-\d-\d+$/.test(k)) s.swaps[k] = String(o.swaps[k]).slice(0, 60);
+  for (const d in o.days || {}) {
+    if (!/^\d{4}-\d\d-\d\d$/.test(d)) continue;
+    const day = {w: {}, d: {}}, src = o.days[d] || {};
+    for (const f of ['bw', 'pro', 'slp', 'car']) { const v = num(src.d?.[f], 0, 2000); if (v !== null) day.d[f] = v; }
+    for (const i in src.w || {}) {
+      if (!/^[0-4]$/.test(i)) continue;
+      const a = src.w[i], w = {p: num(a.p, 0, 1e15) ?? 1, l: lv(a.l), k: num(a.k, 1, 999) ?? 1, ts: num(a.ts, 0, 1e15) ?? 0, done: !!a.done, ex: {}};
+      for (const j in a.ex || {}) {
+        const e = a.ex[j]; if (!/^\d+$/.test(j) || !Array.isArray(e?.sets)) continue;
+        w.ex[j] = {n: String(e.n).slice(0, 60), lo: num(e.lo, 1, 100) ?? 8, hi: num(e.hi, 1, 100) ?? 12, t: num(e.t, 1, 20) ?? 3, sets: e.sets.filter(x => num(x?.w, 0, 2000) !== null && num(x?.r, 1, 200) !== null).slice(0, 20).map(x => ({w: x.w, r: x.r}))};
+      }
+      day.w[i] = w;
+    }
+    s.days[d] = day;
+  }
+  if (o.draft && typeof o.draft.id === 'string') s.draft = {id: o.draft.id, w: String(o.draft.w ?? '').slice(0, 8), r: String(o.draft.r ?? '').slice(0, 4)};
+  if (o.rest && num(o.rest.end, 0, 1e15) && num(o.rest.total, 1, 3600)) s.rest = {end: o.rest.end, total: o.rest.total};
+  return s;
+}
+let S = fresh();
+function load() {
+  try {
+    const t = localStorage.getItem(KEY); if (!t) return;
+    let o = null; try { o = clean(JSON.parse(t)); } catch {}
+    if (o) S = o; else { localStorage.setItem(KEY + '-damaged', t); warn('Saved data could not be read. A copy is kept in this browser. Restore a backup in Settings.'); }
+  } catch { warn('This browser is blocking storage, so nothing will be saved. Turn off private browsing, or copy a backup in Settings before you close.'); }
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { warn('Your last change could not be saved in this browser. Copy a backup in Settings before you close.'); } }
+function warn(t) { $('warn').textContent = t; $('warn').hidden = false; }
+
+// ---------- Reading the log ----------
+const hasSets = w => w && Object.values(w.ex).some(e => e.sets.length);
+const all = () => Object.keys(S.days).sort().flatMap(date => Object.keys(S.days[date].w).map(i => ({date, idx: +i, s: S.days[date].w[i]})).filter(x => hasSets(x.s)).sort((a, b) => a.s.ts - b.s.ts));
+const easy = s => s.l === 2 && s.k % 6 === 0;
+const history = name => all().flatMap(x => Object.values(x.s.ex).filter(e => e.n === name && e.sets.length).map(e => ({...e, date: x.date, idx: x.idx, easy: easy(x.s)})));
+const setText = sets => {
+  const w = sets[0].w, same = sets.every(s => s.w === w), reps = sets.map(s => s.r).join(', ');
+  return !same ? sets.map(s => `${s.w > 0 ? show(s.w) : 'body'} × ${s.r}`).join(', ') : w > 0 ? `${wt(w)} × ${reps}` : `${reps} reps`;
+};
+const lastBW = (date = '9999') => { for (const d of Object.keys(S.days).sort().reverse()) if (d <= date && S.days[d].d.bw) return {kg: S.days[d].d.bw, date: d}; return null; };
+
+// Weekly plan with each level's week-by-week rules applied
+const easier = r => ({'0–1': '1–2', '1': '2', '1–2': '2–3', '2': '3'})[r] || r;
+function plan(level, week) {
+  const days = PLAN[level].map((d, i) => d.map((e, j) => ({base: e[0], n: S.swaps[`${level}-${i}-${j}`] || e[0], kind: e[1], t: e[2], lo: e[3], hi: e[4], rir: e[5], big: e[6]})));
+  const each = f => days.forEach(d => d.forEach(f));
+  if (level === 0 && week <= 2) each(e => { e.t = 2; e.rir = '3+'; });
+  if (level === 0 && week >= 13) days.forEach(d => d[0].t++);
+  if (level === 1 && week === 1) each(e => e.t = Math.max(1, e.t - 1));
+  if (level === 2) {
+    const b = (week - 1) % 6 + 1;
+    if (b === 1) each(e => e.rir = easier(e.rir));
+    if (b === 6) each(e => { e.t = Math.ceil(e.t / 2); e.rir = '3–4'; });
+    if (b > 1 && b < 6) for (const m of new Set(S.pri.filter(Boolean))) for (let n = b < 4 ? 2 : 4; n--;) {
+      const sum = d => d.reduce((a, e) => a + e.t * (WORKS[e.kind][0].includes(m) ? 1 : WORKS[e.kind][1].includes(m) ? .5 : 0), 0);
+      const d = days.filter(d => d.some(e => WORKS[e.kind][0].includes(m))).sort((x, y) => sum(x) - sum(y))[0];
+      if (d) d.filter(e => WORKS[e.kind][0].includes(m)).sort((x, y) => x.t - y.t)[0].t++;
+    }
+  }
+  return days;
+}
+function weekNote(level, week) {
+  const b = (week - 1) % 6 + 1, p = S.pri.filter(Boolean).join(' and ').toLowerCase();
+  if (level === 0) return week <= 2 ? 'Ease in with 2 sets each.' : week >= 13 ? 'One extra set on the first lift.' : '';
+  if (level === 1) return week === 1 ? 'First week: one set fewer on each lift.' : '';
+  return b === 1 ? 'Block week 1 of 6: one more rep left than usual.' : b === 6 ? 'Easy week: half the sets, same weights.' : `Block week ${b} of 6: ${p ? 'extra sets for ' + p + '.' : 'pick priority muscles in Settings.'}`;
+}
+// Which workout is next, and is this a rest day?
+function nextUp(date) {
+  const x = all().filter(a => a.date <= date), today = x.filter(a => a.date === date), last = x.at(-1);
+  if (today.length) return {idx: today.at(-1).idx};
+  if (!last) return {idx: 0};
+  return {idx: (last.idx + 1) % 5, rest: (last.idx === 1 || last.idx === 4) && gap(date, last.date) === 1};
+}
+function weekOf(date, idx) {
+  const s = S.days[date]?.w[idx]; if (s) return s.k;
+  const x = all().filter(a => a.date <= date && a.s.p === S.prog.id), last = x.at(-1); if (!last) return S.prog.week0;
+  const done = new Set(x.filter(a => a.s.k === last.s.k).map(a => a.idx));
+  return done.has(idx) || done.size === 5 ? last.s.k + 1 : last.s.k;
+}
+function workout(date, idx) {
+  const s = S.days[date]?.w[idx], week = weekOf(date, idx), level = s ? s.l : S.prog.level;
+  const ex = plan(level, week)[idx].map((e, i) => ({...e, ...(s?.ex[i] ? {n: s.ex[i].n, t: s.ex[i].t} : {}), sets: s?.ex[i]?.sets || []}));
+  const total = ex.reduce((a, e) => a + Math.max(e.t, e.sets.length), 0), logged = ex.reduce((a, e) => a + e.sets.length, 0);
+  return {s, week, level, ex, total, logged, full: logged >= total && logged > 0, over: logged > 0 && (s?.done || logged >= total)};
+}
+// Double progression: top of the range on every set, then add weight
+function suggest(e, date, idx, isEasy) {
+  const h = history(e.n).filter(x => !x.easy && (x.date < date || (x.date === date && x.idx !== idx)));
+  const any = h.at(-1), last = h.filter(x => x.lo === e.lo && x.hi === e.hi).at(-1);
+  if (!any) return {w: /knee raise|push-up/i.test(e.n) ? 0 : null, r: e.lo, t: `First time: pick a weight you could lift ${e.lo} times with 3 reps left.`};
+  const top = Math.max(...(last || any).sets.map(s => s.w)), up = store(show(top) + S.step), down = store(Math.max(0, show(top) - S.step));
+  if (isEasy) return {w: top, r: e.lo, t: `Easy week: stay at ${wt(top)} and stop with 3–4 reps left.`};
+  if (!last) return {w: top, r: e.lo, t: `Last time: ${setText(any.sets)}, in the ${any.lo}–${any.hi} range. Adjust for ${e.lo}–${e.hi} today.`};
+  if (last.sets.length >= Math.min(last.t, 2) && last.sets.length >= last.t && last.sets.every(s => s.r >= e.hi && s.w === top)) return {w: up, r: e.lo, t: `You reached ${e.hi} on every set. Go up to ${wt(up)} and start near ${e.lo}.`};
+  if (last.sets[0].r < e.lo && top > 0) return {w: down, r: e.lo, t: `Last time: ${setText(last.sets)}. Try ${wt(down)} to get back to ${e.lo} reps.`};
+  return {w: top, r: last.sets[0].r, reps: last.sets.map(s => s.r), t: `Last time: ${setText(last.sets)}. Stay at ${wt(top)} and try to add a rep.`};
+}
+
+// ---------- Screen state ----------
+const TABS = ['home', 'workout', 'progress', 'setup'], OLD = {today: 'home', guide: 'setup'};
+const view = {tab: 'home', date: null, idx: null, open: null, set: null, month: null, lift: null, err: '', pop: null};
+let shown = iso(new Date());
+const now = () => iso(new Date());
+const theDate = () => view.date || shown;
+const theIdx = () => view.idx ?? nextUp(theDate()).idx;
+const go = o => { Object.assign(view, {open: null, set: null, err: ''}, o); render(); };
+const to = (tab, o = {}) => { go({tab, ...o}); if (location.hash.slice(1) !== tab) location.hash = tab; };
+
+// ---------- Shared parts ----------
+const wide = v => { const t = String(v) || '–', dot = /[.,]/.test(t) ? 1 : 0; return ((t.length - dot) * .58 + dot * .26 + .12).toFixed(2) + 'em'; };
+const numIn = (id, val, unit, name) => `<label><input id="${id}" class="ni" inputmode="decimal" autocomplete="off" maxlength="6" aria-label="${name}" placeholder="–" value="${esc(val)}" ${/^f[wr]$/.test(id) ? `style="width:${wide(val)}"` : ''}><span>${unit}</span></label>`;
+const pm = (id, by, name, a) => `<button type="button" id="${id}-${by > 0 ? 'up' : 'dn'}" data-a="${a}" data-f="${id}" data-by="${by}" aria-label="${by > 0 ? 'More' : 'Less'} ${name}">${ic(by > 0 ? 'plus' : 'minus')}</button>`;
+const bars = list => `<div class="bars">${list.map(b => `<span class="${b.now ? 'now' : ''}"><i style="--h:${b.h > 0 ? Math.max(12, b.h * 100).toFixed(0) : 0}%"></i>${b.l}</span>`).join('')}</div>`;
+const goal = (name, v, max, unit, a = '') => `<${a ? 'button type="button" data-a="daily"' : 'div'} class="goal ${max && v >= max ? 'ok' : ''}"><span><span class="cap">${name}</span><span class="mono">${v}${max ? ' / ' + max : ''} ${unit}</span></span><i style="--w:${max ? Math.min(100, v / max * 100).toFixed(0) : 0}%"></i></${a ? 'button' : 'div'}>`;
+const letters = d => toDate(d).toLocaleDateString(undefined, {weekday: 'narrow'});
+const long = d => say(d, {weekday: 'long', day: 'numeric', month: 'long'});
+const trainedOn = d => Object.keys(S.days[d]?.w || {}).filter(i => hasSets(S.days[d].w[i])).map(Number);
+const cardio7 = date => { let s = 0; for (let i = 0; i < 7; i++) s += S.days[addDays(date, -i)]?.d.car || 0; return s; };
+
+// ---------- Home ----------
+function home() {
+  const date = theDate(), t = now(), ws = weekStart(date), week = Array.from({length: 7}, (_, i) => addDays(ws, i));
+  const strip = `<div class="strip">${week.map(d => { const w = trainedOn(d); return `<button type="button" id="day-${d}" data-a="pickday" data-date="${d}" ${d > t ? 'disabled' : ''} aria-pressed="${d === date}" aria-label="${long(d)}${d === t ? ', today' : ''}${w.length ? ', ' + w.map(i => NAMES[i]).join(' and ') + ' done' : ''}"><small aria-hidden="true">${letters(d)}</small><span class="dot ${w.length ? 'd' : ''} ${d === t ? 'n' : ''} ${d === date && d !== t ? 's' : ''}">${+d.slice(8)}</span></button>`; }).join('')}</div>`;
+  // Body weight
+  const last7 = Array.from({length: 7}, (_, i) => addDays(date, i - 6)), seen = last7.map(d => S.days[d]?.d.bw).filter(Boolean);
+  const bw = lastBW(date), base = lastBW(addDays(date, -7)) || (seen.length > 1 ? {kg: seen[0]} : null);
+  const vals = last7.map(d => S.days[d]?.d.bw || 0), known = [...vals.filter(Boolean), base?.kg].filter(Boolean), lo = Math.min(...known), hi = Math.max(...known);
+  const diff = bw && base && bw.date >= last7[0] ? bw.kg - base.kg : null, ds = diff === null ? 0 : r2(Math.round(show(Math.abs(diff)) * 10) / 10);
+  const weight = `<button type="button" class="card" id="bwcard" data-a="daily" aria-label="Body weight${bw ? ` ${show(bw.kg)} ${S.unit}` : ''}. Log it"><div class="split"><div><span class="cap">Body weight</span><span class="big">${bw ? show(Math.round(bw.kg * 100) / 100) : '–'}<small>${S.unit}</small></span><span>${diff === null ? (bw ? `Last on ${say(bw.date)}` : 'Tap to add it') : ds === 0 ? 'Steady over 7 days' : `7 days <span class="now">${diff > 0 ? '+' : '−'}${ds} ${S.unit} ${diff > 0 ? '↑' : '↓'}</span>`}</span></div><div>${bars(last7.map((d, i) => ({h: vals[i] ? (hi === lo ? .5 : .3 + .7 * (vals[i] - lo) / (hi - lo)) : 0, now: d === date, l: letters(d)})))}</div></div></button>`;
+  // Today's sets and daily goals
+  const up = nextUp(date), idx = theIdx(), W = workout(date, idx), rest = up.rest && view.idx === null && !W.logged, p = W.total ? Math.min(1, W.logged / W.total) : 0, d = S.days[date]?.d || {};
+  const arc = 'M24.9 87.1A44 44 0 1 1 87.1 87.1';
+  const ring = `<button type="button" class="card" data-a="train" aria-label="${rest ? 'Rest day' : `${W.logged} of ${W.total} sets done`}"><span class="cap">Sets</span><span class="ring"><svg viewBox="4 4 104 92" aria-hidden="true"><path d="${arc}"/>${p && !rest ? `<path d="${arc}" pathLength="100" stroke-dasharray="${(p * 100).toFixed(1)} 200"/>` : ''}</svg><b>${rest ? 'Rest' : Math.round(p * 100) + '%'}</b></span><span style="text-align:center">${rest ? `${SHORT[idx]} is next` : `<span class="now">${W.logged}</span> / ${W.total} sets`}</span></button>`;
+  const goals = `<div class="card">${goal('Protein', d.pro || 0, proGoal(date), 'g', 1)}${goal('Sleep', d.slp || 0, 7, 'h', 1)}${goal('Cardio', cardio7(date), 150, 'min', 1)}</div>`;
+  const act = rest ? 'Train anyway' : W.over ? 'View' : W.logged ? 'Continue' : 'Start';
+  const cards = `<div class="pair"><div class="card"><div><h2>${rest ? 'Rest day' : NAMES[idx]}</h2><p>${rest ? `${NAMES[idx]} is next` : W.over ? 'Done' : `${W.ex.length} lifts, ${W.total} sets`}</p></div><button type="button" class="pill" id="start" data-a="${rest ? 'force' : 'train'}">${act}</button></div><div class="card"><div><h2>Daily check</h2><p>Weight, food, sleep</p></div><button type="button" class="pill" id="logday" data-a="daily">Log</button></div></div>`;
+  return `<div class="wrap">${strip}${weight}<div class="pair w">${ring}${goals}</div>${cards}</div>`;
+}
+
+// ---------- Daily check ----------
+const FIELDS = {
+  bw: {name: 'Body weight', step: () => S.unit === 'lb' ? .2 : .1},
+  pro: {name: 'Protein', unit: 'g', step: () => 10},
+  slp: {name: 'Sleep', unit: 'h', step: () => .5, start: 7},
+  car: {name: 'Cardio', unit: 'min', step: () => 5}};
+const proGoal = date => { const b = lastBW(date); return b ? Math.round(b.kg * 1.6) : null; };
+function dayGoal(f, date) {
+  const v = S.days[date]?.d[f];
+  if (f === 'bw') { const b = lastBW(addDays(date, -1)); return {t: b ? `Last: ${show(b.kg)} on ${say(b.date)}` : 'Sets your protein goal'}; }
+  if (f === 'pro') { const g = proGoal(date); return {t: g ? `Goal ${g} g` : 'Add body weight for a goal', ok: g && v >= g}; }
+  if (f === 'slp') return {t: 'Goal 7 h or more', ok: v >= 7};
+  const sum = cardio7(date); return {t: `${sum} of 150 min in 7 days`, ok: sum >= 150};
+}
+function dailySheet() {
+  const date = theDate();
+  dialog(`<h2>${date === now() ? 'Daily check' : long(date)}</h2><ul class="day">${Object.keys(FIELDS).map(f => {
+    const v = S.days[date]?.d[f], F = FIELDS[f], g = dayGoal(f, date), n = `${F.name.toLowerCase()} in ${F.unit || S.unit}`, id = 'd-' + f;
+    return `<li><div><b>${F.name}<span id="ok-${f}">${g.ok ? ic('check') : ''}</span></b><small id="goal-${f}">${g.t}</small></div><div class="step">${pm(id, -1, n, 'dstep')}${numIn(id, v === undefined ? '' : f === 'bw' ? show(v) : v, F.unit || S.unit, n)}${pm(id, 1, n, 'dstep')}</div></li>`;
+  }).join('')}</ul><button type="button" class="pill go" data-a="close">Done</button>`);
+}
+
+// ---------- Workout ----------
+const draftId = (i, n) => `${theDate()}|${theIdx()}|${i}|${n}`;
+function logger(W, i) {
+  const e = W.ex[i], n = view.set ?? e.sets.length, edit = n < e.sets.length, date = theDate(), idx = theIdx();
+  const g = suggest(e, date, idx, easy({l: W.level, k: W.week}));
+  let w, r;
+  if (edit) ({w, r} = e.sets[n]);
+  else if (n) { w = e.sets[n - 1].w; r = w === g.w && g.reps?.[n] ? g.reps[n] : e.sets[n - 1].r; }
+  else { w = g.w; r = g.r; }
+  const d = S.draft?.id === draftId(i, n) ? S.draft : {w: w === null ? '' : show(w), r};
+  const boxes = Math.max(e.t, e.sets.length, n + 1);
+  return `<div class="card logr" id="logger"><h2>${esc(e.n)}</h2><p>${plural(e.t, 'set')} of ${e.lo}–${e.hi}. Stop with ${e.rir} ${e.rir === '1' ? 'rep' : 'reps'} left.</p><p class="hint mut">${g.t}</p>
+    <div class="sets" role="group" aria-label="Sets">${Array.from({length: boxes}, (_, k) => { const s = e.sets[k]; return `<button type="button" id="set${k}" data-a="set" data-n="${k}" class="${s && k === n ? 'ed' : ''}" ${k === n ? 'aria-current="true"' : ''} ${k > e.sets.length ? 'disabled' : ''} aria-label="Set ${k + 1}${s ? `, ${wt(s.w)} for ${s.r} reps. Edit` : ''}"><span class="dot ${s ? 'd' : k === n ? 'n' : ''} ${view.pop === k ? 'pop' : ''}">${k + 1}</span><small>${s ? (s.w > 0 ? show(s.w) + ' × ' : '') + s.r : '&nbsp;'}</small></button>`; }).join('')}<button type="button" id="addset" class="add" data-a="addset" data-i="${i}" aria-label="Add a set"><span class="dot">${ic('plus')}</span></button></div>
+    <form id="lf" data-i="${i}" data-n="${n}"><div class="tiles"><div class="tile"><span class="cap">Weight</span>${numIn('fw', d.w, S.unit, 'weight')}<div class="pm">${pm('fw', -1, 'weight', 'step')}${pm('fw', 1, 'weight', 'step')}</div></div><div class="tile"><span class="cap">Reps</span>${numIn('fr', d.r, 'reps', 'reps')}<div class="pm">${pm('fr', -1, 'reps', 'step')}${pm('fr', 1, 'reps', 'step')}</div></div></div>
+    ${view.err ? `<p class="err" role="alert">${view.err}</p>` : ''}<button class="pill go" id="go">${edit ? `Save set ${n + 1}` : `Log set ${n + 1}`}</button></form>
+    <div class="row">${edit ? `<button type="button" class="link" data-a="unset" data-i="${i}" data-n="${n}">Remove set ${n + 1}</button>` : e.sets.length ? '<span></span>' : `<button type="button" class="link" data-a="swap" data-i="${i}">Swap exercise</button>`}<button type="button" class="link" data-a="open" data-i="-1">Close</button></div></div>`;
+}
+function workoutTab() {
+  const date = theDate(), up = nextUp(date), idx = theIdx(), W = workout(date, idx), isNow = date === now(), rest = up.rest && view.idx === null && !W.logged;
+  const done = new Set(all().filter(a => a.s.p === (W.s?.p ?? S.prog.id) && a.s.k === W.week && a.date <= date).map(a => a.idx));
+  const chips = `<p>${LEVELS[W.level]}, week ${W.week}. ${weekNote(W.level, W.week)}</p><div class="chips" role="group" aria-label="Workouts in week ${W.week}">${SHORT.map((n, i) => `<button type="button" id="pl${i}" class="${done.has(i) ? 'd' : ''}" data-a="plate" data-i="${i}" aria-pressed="${!rest && i === idx}" aria-label="${NAMES[i]}${done.has(i) ? ', done' : ''}">${done.has(i) ? ic('check') : ''}${n}</button>`).join('')}</div>`;
+  if (rest) return `<div class="wrap">${chips}<div class="card"><h2>${NAMES[idx]} is next</h2><p style="margin:6px 0 14px">Muscles recover today. A walk or easy cardio is fine.</p><button type="button" class="pill" data-a="force" style="width:100%">Train ${NAMES[idx].toLowerCase()} anyway</button></div></div>`;
+  let open = view.open; if (open === null) open = W.over ? -1 : W.ex.findIndex(e => e.sets.length < e.t);
+  const nx = (idx + 1) % 5, restNext = idx === 1 || idx === 4;
+  const banner = W.over ? `<div class="card" role="status"><h2>${W.full ? 'Workout done' : 'Finished early'}</h2><p style="margin-top:4px">${W.logged} of ${plural(W.total, 'set')}. ${isNow ? (restNext ? `Rest tomorrow, then ${NAMES[nx].toLowerCase()}. ` : `${NAMES[nx]} is next. `) : ''}Tap a lift to edit it.</p></div>` : '';
+  const row = (e, i) => `<li><button type="button" class="ex" id="ex${i}" data-a="open" data-i="${i}" aria-expanded="false"><span class="dot ${e.sets.length >= e.t ? 'd' : e.sets.length ? 'n' : ''}">${e.sets.length >= e.t ? ic('check') : e.sets.length ? `${e.sets.length}/${e.t}` : i + 1}</span><span><b>${esc(e.n)}</b><small>${e.sets.length ? setText(e.sets) : `${e.t} × ${e.lo}–${e.hi}`}</small></span></button></li>`;
+  const list = (a, b) => b > a ? `<ul class="card exs">${W.ex.slice(a, b).map((e, k) => row(e, a + k)).join('')}</ul>` : '';
+  const body = open < 0 ? list(0, W.ex.length) : list(0, open) + logger(W, open) + list(open + 1, W.ex.length);
+  const foot = W.logged ? `<div class="row" style="justify-content:center">${W.over ? (W.s.done && !W.full ? '<button class="link" data-a="resume">Continue workout</button>' : '') : '<button class="link" data-a="finish">Finish early</button>'}<button class="link" data-a="wipe">Delete workout</button></div>` : '';
+  return `<div class="wrap">${chips}${banner}${body}${foot}</div>`;
+}
+
+// ---------- Progress ----------
+function lineChart(pts, w, h, label) {
+  const ys = pts.map(p => p.y), lo = Math.min(...ys), hi = Math.max(...ys), span = hi - lo || 1, x0 = pts[0].x, xs = pts.at(-1).x - x0 || 1;
+  const X = p => 44 + (p.x - x0) / xs * (w - 60), Y = v => 26 + (hi - v) / span * (h - 58), L = pts.at(-1), dots = pts.length <= 20;
+  const axis = v => `<line x1="44" x2="${w}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="36" y="${Y(v) + 4}" text-anchor="end">${label(v)}</text>`;
+  return `<svg role="img" aria-label="From ${label(pts[0].y)} to ${label(L.y)}">${axis(hi)}${hi === lo ? '' : axis(lo)}<polyline class="spark" points="${pts.map(p => X(p).toFixed(1) + ',' + Y(p.y).toFixed(1)).join(' ')}"/>${pts.map(p => p === L || dots ? `<circle cx="${X(p).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${p === L ? 7 : 3}" fill="var(${p === L ? '--now' : '--ink'})"/>` : '').join('')}<text class="last" x="${w - 2}" y="${Math.max(14, Y(L.y) - 13)}" text-anchor="end">${label(L.y)}</text><text x="44" y="${h - 4}">${say(iso(new Date(pts[0].x)))}</text>${pts.length > 1 ? `<text x="${w}" y="${h - 4}" text-anchor="end">${say(iso(new Date(L.x)))}</text>` : ''}</svg>`;
+}
+let charts = [];
+function lifts() {
+  const map = new Map();
+  for (const x of all()) for (const e of Object.values(x.s.ex)) if (e.sets.length) { if (!map.has(e.n)) map.set(e.n, []); map.get(e.n).push({date: x.date, sets: e.sets, easy: easy(x.s)}); }
+  return [...map].map(([n, h]) => {
+    const body = h.every(x => x.sets.every(s => s.w === 0)), score = x => Math.max(...x.sets.map(s => body ? s.r : e1(s)));
+    const p = h.map(x => ({...x, y: score(x)})), work = p.filter(x => !x.easy), t = now(), recent = work.filter(x => gap(t, x.date) <= 21), old = work.filter(x => gap(t, x.date) > 21);
+    const stall = old.length && recent.length >= 3 && Math.max(...recent.map(x => x.y)) <= Math.max(...old.map(x => x.y)) + 1e-6;
+    const best = p.reduce((a, x) => x.y >= a.y ? x : a), bs = best.sets.reduce((a, s) => (body ? s.r > a.r : e1(s) > e1(a)) ? s : a);
+    return {n, p, body, stall, bs, last: p.at(-1).date, pct: Math.round((best.y / p[0].y - 1) * 100)};
+  }).sort((a, b) => b.last.localeCompare(a.last));
+}
+function progress() {
+  const x = all(), t = now(), ws = weekStart(t), perWeek = {}; x.forEach(a => { const k = weekStart(a.date); perWeek[k] = (perWeek[k] || 0) + 1; });
+  let run = 0; for (let k = ws; ; k = addDays(k, -7)) { if ((perWeek[k] || 0) >= 4) run++; else if (k !== ws) break; }
+  const weeks = Array.from({length: 8}, (_, i) => addDays(ws, (i - 7) * 7));
+  const cons = `<section class="card"><div class="split"><div><span class="cap">This week</span><span class="big">${perWeek[ws] || 0}<small>/ 5 workouts</small></span><span>${run ? `<span class="now">${plural(run, 'week')}</span> in a row with 4 or more` : `${plural(x.length, 'workout')} in total`}</span></div><div>${bars(weeks.map(k => ({h: Math.min(1, (perWeek[k] || 0) / 5), now: k === ws, l: perWeek[k] || 0})))}<p class="mut" style="font-size:13px;text-align:center;margin-top:4px">Workouts, last 8 weeks</p></div></div></section>`;
+  const m = view.month || t.slice(0, 7), first = m + '-01', start = weekStart(first), nextM = iso(new Date(+m.slice(0, 4), +m.slice(5), 1));
+  let cells = ''; for (let i = 0; i < 7; i++) cells += `<span>${letters(addDays(start, i))}</span>`;
+  for (let d = start; d < nextM; d = addDays(d, 1)) {
+    if (d.slice(0, 7) !== m) { cells += '<span></span>'; continue; }
+    const w = trainedOn(d);
+    cells += `<button type="button" data-a="goto" data-date="${d}" ${d > t ? 'disabled' : ''} aria-label="${long(d)}${w.length ? ', ' + w.map(i => NAMES[i]).join(' and ') : ', no workout'}"><span class="dot ${w.length ? 'd' : ''} ${d === t ? 'n' : ''}">${+d.slice(8)}</span>${w.length ? `<small>${w.length > 1 ? w.length + ' done' : SHORT[w[0]]}</small>` : ''}</button>`;
+  }
+  const cal = `<section class="card"><div class="calh"><button type="button" class="round" id="mprev" data-a="month" data-by="-1" aria-label="Previous month">${ic('left')}</button><h2>${toDate(first).toLocaleDateString(undefined, {month: 'long', year: 'numeric'})}</h2><button type="button" class="round" id="mnext" data-a="month" data-by="1" aria-label="Next month" ${m >= t.slice(0, 7) ? 'disabled' : ''}>${ic('right')}</button></div><div class="cal">${cells}</div><p class="mut" style="margin-top:8px">Tap a day to see it or fill it in.</p></section>`;
+  charts = [];
+  const L = lifts();
+  const liftList = L.length ? `<p class="mut">Best set so far. Tap a lift for its chart.</p><ul>${L.map((l, i) => {
+    const pts = l.p.map(p => ({x: +toDate(p.date), y: p.y})), on = view.lift === l.n, lo = Math.min(...pts.map(p => p.y)), hi = Math.max(...pts.map(p => p.y)), sp = pts.slice(-12);
+    if (on) charts.push(['chart-lift', pts, v => l.body ? Math.round(v) : Math.round(show(v))]);
+    return `<li class="lift"><button type="button" id="lift${i}" data-a="lift" data-n="${esc(l.n)}" aria-expanded="${on}"><span><b>${esc(l.n)}</b><small>${l.body ? l.bs.r + ' reps' : `${wt(l.bs.w)} × ${l.bs.r}`}${l.p.length > 1 && l.pct > 0 ? `, up ${l.pct}%` : ''}</small>${l.stall ? '<small class="now">No progress in 3 weeks</small>' : ''}</span>${pts.length > 1 ? `<svg class="spark" viewBox="-3 -3 84 34" width="78" height="32" aria-hidden="true"><polyline points="${sp.map((p, k) => (k / (sp.length - 1 || 1) * 78).toFixed(1) + ',' + (28 - (p.y - lo) / (hi - lo || 1) * 28).toFixed(1)).join(' ')}"/></svg>` : ''}</button>
+    ${on ? `<div class="plot" id="chart-lift"></div><p class="mut">${l.body ? 'Most reps in one set.' : `Estimated one-rep max in ${S.unit}, from your best set each day.`}</p>${l.stall ? '<p>Check sleep, food and effort first. Then try an easier week, add 1–2 weekly sets, or swap the exercise.</p>' : ''}<ul>${l.p.slice(-6).reverse().map(p => `<li><span>${say(p.date)}</span><span>${setText(p.sets)}</span></li>`).join('')}</ul>` : ''}</li>`;
+  }).join('')}</ul>` : '<p class="mut">Log a workout and each lift gets its own chart here.</p>';
+  const bw = Object.keys(S.days).sort().filter(d => S.days[d].d.bw).map(d => ({x: +toDate(d), y: S.days[d].d.bw, d}));
+  let bwHtml = '<p class="mut">Add your body weight on two different days to see the trend.</p>';
+  if (bw.length > 1) {
+    charts.push(['chart-bw', bw, v => show(Math.round(v * 10) / 10)]);
+    const lastP = bw.at(-1), from = bw.find(p => gap(lastP.d, p.d) <= 28) || bw[0], wks = gap(lastP.d, from.d) / 7, rate = wks >= 1 ? (lastP.y - from.y) / wks : null;
+    bwHtml = `<div class="plot" id="chart-bw"></div><p>${rate === null ? 'Weekly change shows after 7 days.' : `<span class="now">${rate >= 0 ? '+' : '−'}${show(Math.abs(rate)).toFixed(2)} ${S.unit}</span> a week. For growth, aim for +${show(lastP.y * .0025).toFixed(2)} to +${show(lastP.y * .005).toFixed(2)}.`}</p>`;
+  }
+  let pd = 0, sl = []; for (let i = 0; i < 7; i++) { const d = addDays(t, -i), v = S.days[d]?.d || {}, g = proGoal(d); if (g && v.pro >= g) pd++; if (v.slp) sl.push(v.slp); }
+  const avg = sl.length ? Math.round(sl.reduce((a, b) => a + b, 0) / sl.length * 10) / 10 : 0;
+  const week7 = `<section class="card"><h2>Last 7 days</h2><div class="goals">${goal('Protein goal met', pd, 7, 'days')}${goal('Average sleep', avg, 7, 'h')}${goal('Cardio', cardio7(t), 150, 'min')}</div></section>`;
+  return `<div class="wrap two"><div class="col">${cons}${cal}${week7}</div><div class="col"><section class="card"><h2>Lifts</h2>${liftList}</section><section class="card"><h2>Weight trend</h2>${bwHtml}</section></div></div>`;
+}
+function drawCharts() { for (const [id, pts, f] of charts) { const el = $(id); if (el) el.innerHTML = lineChart(pts, el.clientWidth, 180, f); } }
+
+// ---------- Settings and guide ----------
+let dl = null;
+const PICK = {};      // options for each picker, filled when Settings is drawn
+const sel = (id, name, opts, val) => { PICK[id] = {name, opts, val: String(val)}; return `<div class="set"><span id="l-${id}">${name}</span><button type="button" class="picker" id="${id}" data-a="choose" aria-haspopup="dialog" aria-labelledby="l-${id} ${id}"><span>${esc(opts.find(o => String(o[0]) === String(val))?.[1] ?? val)}</span>${ic('down')}</button></div>`; };
+const units = () => `<div class="seg">${['kg', 'lb'].map(u => `<button type="button" id="u-${u}" data-a="unit" data-u="${u}" aria-pressed="${S.unit === u}">${u}</button>`).join('')}</div>`;
+function setup() {
+  const wk = weekOf(now(), nextUp(now()).idx), steps = S.unit === 'lb' ? [1, 2.5, 5, 10] : [.5, 1, 1.25, 2, 2.5, 5], mus = [['', 'None'], ...MUSCLES.map(m => [m, m])];
+  return `<div class="wrap two"><div class="col"><section class="card">
+    ${sel('s-level', 'Level', LEVELS.map((l, i) => [i, l]), S.prog.level)}
+    ${sel('s-week', 'Program week', Array.from({length: Math.max(26, wk + 4)}, (_, i) => [i + 1, 'Week ' + (i + 1)]), wk)}
+    ${S.prog.level === 2 ? [0, 1].map(i => sel('s-pri' + i, 'Priority muscle ' + (i + 1), mus, S.pri[i])).join('') : ''}
+    <div class="set"><span>Units</span>${units()}</div>
+    ${sel('s-step', 'Weight step', [...new Set([...steps, S.step])].sort((a, b) => a - b).map(v => [v, `${v} ${S.unit}`]), S.step)}</section>
+  <section class="card"><h2>Your data</h2><p style="margin:6px 0 14px">Everything is saved in this browser, on this device only. Clearing site data deletes it, so save a backup now and then. Use a backup to move to another phone.</p>
+    <div class="row">${dl ? '<button class="pill" data-a="file">Save backup</button>' : ''}<button class="pill ${dl ? 'soft' : ''}" data-a="copy">Copy backup</button><button class="pill soft" data-a="restore">Restore</button></div><button class="link" data-a="erase" style="margin-top:8px">Delete all data</button></section></div>
+  <div class="col"><section class="card"><h2>Guide</h2>
+    <details><summary>How to train${ic('down')}</summary><ul>
+      <li><b>Effort.</b> “Reps left” means how many more good reps you could have done when you stop.</li>
+      <li><b>Adding weight.</b> Add reps until every set reaches the top of the range. Then add the smallest weight you can.</li>
+      <li><b>Form.</b> Use the full range, including the stretch. Lower the weight for 2–3 seconds.</li>
+      <li><b>Warm-up.</b> Move easily for 5 minutes. Then do 2–3 lighter sets of the first big lift, at about 50%, 70% and 85%.</li>
+      <li><b>Barbell lifts.</b> Squat and bench in a rack with safety bars, or with a spotter.</li>
+      <li><b>Missed a day?</b> Do that workout next. The log keeps the order for you.</li></ul></details>
+    <details><summary>When a lift stalls${ic('down')}</summary><p>A lift has stalled after three weeks with no added reps or weight. Try these in order:</p><ul>
+      <li>1. Check sleep, food and whether your sets are hard enough.</li><li>2. Take an easier week: half the sets, same weights, 3–4 reps left.</li><li>3. Add 1–2 weekly sets for that muscle.</li><li>4. Swap the exercise.</li></ul></details>
+    <details><summary>When to move up a level${ic('down')}</summary><ul><li><b>To intermediate:</b> about 6 months of steady training, and most lifts no longer improve from session to session.</li><li><b>To advanced:</b> 2–3 years behind you, and most lifts take a month or more to improve.</li></ul></details>
+    <details><summary>Food, sleep and cardio${ic('down')}</summary><ul>
+      <li><b>Protein.</b> 1.6–2.2 g per kg of body weight a day. The daily goal here uses 1.6.</li>
+      <li><b>Calories.</b> Eat about 5–20% above maintenance and gain 0.25–0.5% of body weight a week.</li>
+      <li><b>Sleep.</b> 7 hours or more a night.</li><li><b>Cardio.</b> 150 minutes or more of moderate activity a week.</li>
+      <li>If you have kidney disease, ask your doctor before you raise protein.</li></ul></details>
+    <details><summary>Safety${ic('down')}</summary><ul>
+      <li>Get medical clearance first if you have heart, metabolic or kidney disease, or symptoms such as chest pain or fainting. If you are pregnant or recently gave birth, ask your doctor or midwife to adapt the plan.</li>
+      <li><b>Get emergency care</b> for chest pain or pressure, fainting or severe breathlessness.</li>
+      <li><b>Get medical care right away</b> for tea- or cola-coloured urine, muscle pain far worse than expected, or unusual weakness after training.</li>
+      <li>A dull ache that fades in a few days is normal. For sharp, one-sided or joint pain, stop that exercise and get it checked if it lasts.</li></ul></details>
+  </section></div></div>`;
+}
+const welcome = () => `<div class="wrap"><p>Five workouts a week: upper, lower, push, pull and legs.</p>${['New, under 6 months of steady training, or back after a long break.', '6 months or more, and lifts now improve over weeks.', '2–3 years or more, and progress is slow.'].map((t, i) => `<button type="button" class="card pick" data-a="level" data-i="${i}"><span><b>${LEVELS[i]}</b>${t}</span><span class="round">${ic('right')}</span></button>`).join('')}
+  <div class="row" style="justify-content:space-between">${units()}<button class="link" data-a="restore">Restore a backup</button></div>
+  <p class="mut">For healthy adults. If you have a heart, metabolic or kidney condition, or are pregnant, ask your doctor first. Your log is saved on this device only.</p></div>`;
+
+// ---------- Render ----------
+let lastScreen = '';
+function render() {
+  const m = $('main'), keep = document.activeElement?.id, open = [...m.querySelectorAll('details')].map(d => d.open), t = view.tab, date = theDate(), isNow = date === now();
+  const day = say(date, {weekday: 'short', day: 'numeric', month: 'short'}), W = S.prog && t === 'workout' ? theIdx() : 0, rest = t === 'workout' && S.prog && nextUp(date).rest && view.idx === null;
+  $('top').innerHTML = !S.prog ? '<h1>Pick your level</h1>' : `<h1>${t === 'home' ? (isNow ? 'Home' : day) : t === 'workout' ? (rest ? 'Rest day' : NAMES[W]) : t === 'progress' ? 'Progress' : 'Settings'}</h1>` +
+    ((t === 'home' || t === 'workout') && !isNow ? `<button type="button" class="pill" id="dnow" data-a="now">${t === 'workout' ? day + ', go to today' : 'Today'}</button>` : '') + (t === 'home' ? `<button type="button" class="round" id="tocal" data-a="cal" aria-label="Open the training calendar">${ic('cal')}</button>` : '');
+  m.innerHTML = !S.prog ? welcome() : {home, workout: workoutTab, progress, setup}[t]();
+  document.querySelectorAll('nav a').forEach(a => a.dataset.t === t ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  document.querySelector('nav').hidden = !S.prog;
+  m.querySelectorAll('details').forEach((d, i) => d.open = !!open[i]);
+  if (t === 'progress') drawCharts();
+  const scr = [t, date, !!S.prog].join(); if (scr !== lastScreen) { m.scrollTop = 0; lastScreen = scr; } else if (keep) $(keep)?.focus({preventScroll: true});
+  view.pop = null;
+}
+const reveal = id => requestAnimationFrame(() => $(id)?.scrollIntoView({block: 'nearest'}));
+
+let toastT;
+function toast(msg, undo) {
+  const el = $('toast'); el.innerHTML = '<span></span>'; el.firstChild.textContent = msg;
+  if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { S = clean(JSON.parse(undo)); save(); el.hidden = true; Object.assign(view, {open: null, set: null, err: ''}); render(); tick(); }; el.append(b); }
+  el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, undo ? 6000 : 3500);
+}
+
+// Rest timer: stored as an end time, so it survives a reload
+let buzzed = true;
+function tick() {
+  const el = $('rest'), r = S.rest; if (!r) { el.hidden = true; return; }
+  const left = Math.ceil((r.end - Date.now()) / 1000);
+  if (left < -120) { S.rest = null; save(); el.hidden = true; return; }
+  el.hidden = false; el.querySelector('i').style.transform = `scaleX(${Math.max(0, left / r.total)})`;
+  $('restt').textContent = left > 0 ? `Rest ${Math.floor(left / 60)}:${pad(left % 60)}` : 'Rest over. Next set.';
+  $('restx').textContent = left > 0 ? 'Skip' : 'Close';
+  if (left > 0) buzzed = false; else if (!buzzed) { buzzed = true; try { navigator.vibrate?.([200, 100, 200]); } catch {} }
+}
+setInterval(tick, 500);
+
+// ---------- Actions ----------
+const dayOf = d => S.days[d] ||= {w: {}, d: {}};
+function slot(i) {
+  const date = theDate(), idx = theIdx(), W = workout(date, idx), e = W.ex[i];
+  const w = dayOf(date).w[idx] ||= {p: S.prog.id, l: S.prog.level, k: W.week, ts: Date.now(), done: false, ex: {}};
+  return w.ex[i] ||= {n: e.n, lo: e.lo, hi: e.hi, t: e.t, sets: []};
+}
+const parse = v => { const s = String(v).trim().replace(',', '.'); return s === '' ? null : /^\d*\.?\d*$/.test(s) && s !== '.' ? +s : NaN; };
+
+function logSet(i, n) {
+  const wv = parse($('fw').value), rv = parse($('fr').value);
+  view.err = wv === null || isNaN(wv) ? 'Enter a weight. Use 0 for body weight only.' : wv > 2000 ? 'That weight looks too high.' : !rv || rv % 1 || rv > 200 ? 'Enter whole reps, 1 or more.' : '';
+  if (view.err) { render(); return $(/weight/.test(view.err) ? 'fw' : 'fr').focus(); }
+  const undo = JSON.stringify(S), e = slot(i), date = theDate(), idx = theIdx(), set = {w: store(wv), r: rv}, isNew = n >= e.sets.length;
+  const prev = history(e.n).flatMap(h => h.sets), best = Math.max(0, ...prev.map(e1)), wasEmpty = !hasSets(S.days[date].w[idx]);
+  // Saving a set without changing its weight keeps the stored value exact
+  if (!isNew && show(e.sets[n].w) === wv) set.w = e.sets[n].w;
+  if (isNew) e.sets.push(set); else e.sets[n] = set;
+  S.draft = null; view.set = null; view.date ??= null; view.idx = view.idx ?? idx;
+  const W = workout(date, idx);
+  if (isNew && date === now()) S.rest = W.over ? null : {end: Date.now() + (W.ex[i].big ? 150 : 90) * 1000, total: W.ex[i].big ? 150 : 90};
+  save();
+  const left = e.sets.length < e.t, nextI = W.ex.findIndex(x => x.sets.length < x.t);
+  view.open = left ? i : W.over ? -1 : nextI;
+  if (left) view.pop = n;
+  render(); tick();
+  if (W.over && isNew) { $('main').scrollTop = 0; toast('Workout done', undo); }
+  else { if (!left) reveal('logger'); toast(prev.length && set.w > 0 && e1(set) > best + 1e-6 ? `New best: ${wt(set.w)} × ${set.r}` : isNew ? `Set ${n + 1} logged` : `Set ${n + 1} saved`, undo); }
+}
+
+$('dlg').addEventListener('close', () => { if (view.tab === 'home') render(); });
+function setDaily(f, v) {
+  const date = theDate(), d = dayOf(date).d;
+  if (v === null || isNaN(v) || v < 0 || v > 2000 || (f === 'slp' && v > 24)) delete d[f]; else d[f] = f === 'bw' ? store(v) : r2(v);
+  if (f === 'bw' && !d[f]) delete d[f];
+  save();
+  for (const g of Object.keys(FIELDS)) { const o = dayGoal(g, date); if ($('goal-' + g)) $('goal-' + g).textContent = o.t; if ($('ok-' + g)) $('ok-' + g).innerHTML = o.ok ? ic('check') : ''; }
+}
+const saveDraft = () => { const f = $('lf'); if (f) { for (const i of ['fw', 'fr']) $(i).style.width = wide($(i).value); S.draft = {id: draftId(+f.dataset.i, +f.dataset.n), w: $('fw').value, r: $('fr').value}; save(); } };
+const backup = () => JSON.stringify(S);
+function dialog(html) { const d = $('dlg'); d.innerHTML = html; d.showModal(); }
+function restore(text) {
+  let o = null; try { o = clean(JSON.parse(text)); } catch {}
+  if (!o || !o.prog) { $('rerr').textContent = 'That is not a lift log backup. Paste the whole text, or choose the .json file you saved.'; return; }
+  const undo = JSON.stringify(S), had = !!S.prog; S = o; S.rest = null; save(); $('dlg').close(); go({tab: view.tab, date: null, idx: null}); tick(); toast(`Restored ${plural(all().length, 'workout')}`, had ? undo : null);
+}
+
+const act = {
+  level(b) { S.prog = {id: Date.now(), level: +b.dataset.i, week0: 1}; save(); to('home', {date: null, idx: null}); },
+  unit(b) { const u = b.dataset.u; if (u !== S.unit) { S.unit = u; S.step = u === 'lb' ? 5 : 2.5; S.draft = null; save(); render(); } },
+  pickday(b) { const d = b.dataset.date; shown = now(); go({date: d === now() ? null : d, idx: null}); },
+  cal() { to('progress'); },
+  train() { const i = theIdx(), r = nextUp(theDate()).rest && view.idx === null; to('workout', r ? {} : {idx: i}); },
+  force() { to('workout', {idx: theIdx()}); },
+  daily() { dailySheet(); },
+  now() { shown = now(); go({date: null, idx: null}); },
+  goto(b) { const d = b.dataset.date; shown = now(); to('home', {date: d === now() ? null : d, idx: null}); },
+  plate(b) { go({idx: +b.dataset.i}); },
+  open(b) { view.open = +b.dataset.i; view.set = null; view.err = ''; render(); if (view.open >= 0) reveal('logger'); },
+  set(b) { view.set = +b.dataset.n; view.err = ''; render(); },
+  addset(b) { const e = slot(+b.dataset.i); e.t = Math.min(20, Math.max(e.t, e.sets.length) + 1); const w = S.days[theDate()].w[theIdx()]; w.done = false; view.idx = theIdx(); view.open = +b.dataset.i; view.set = null; save(); render(); },
+  unset(b) { const undo = JSON.stringify(S), date = theDate(), idx = theIdx(), e = slot(+b.dataset.i); e.sets.splice(+b.dataset.n, 1); view.idx = idx; view.open = +b.dataset.i; view.set = null; tidy(date, idx); save(); render(); toast('Set removed', undo); },
+  step(b) {
+    const f = b.dataset.f, by = +b.dataset.by, el = $(f), v = parse(el.value);
+    const inc = f === 'fw' ? S.step : 1, n = v === null || isNaN(v) ? (by > 0 ? inc : 0) : Math.max(f === 'fr' ? 1 : 0, r2(v + by * inc));
+    el.value = n; saveDraft();
+  },
+  dstep(b) {
+    const f = b.dataset.f.slice(2), by = +b.dataset.by, el = $(b.dataset.f), v = parse(el.value), F = FIELDS[f];
+    if (v === null || isNaN(v)) { if (f === 'bw') { const l = lastBW(); if (!l) return el.focus(); el.value = show(l.kg); } else el.value = F.start ?? (by > 0 ? F.step() : 0); }
+    else el.value = Math.max(0, r2(v + by * F.step()));
+    setDaily(f, parse(el.value));
+  },
+  finish() { const w = S.days[theDate()].w[theIdx()]; view.idx = theIdx(); w.done = true; S.rest = null; save(); go({}); tick(); $('main').scrollTop = 0; },
+  resume() { S.days[theDate()].w[theIdx()].done = false; view.idx = theIdx(); save(); go({}); },
+  wipe() { const undo = JSON.stringify(S), d = theDate(), i = theIdx(); delete S.days[d].w[i]; S.rest = null; save(); go({idx: i}); tick(); toast('Workout deleted', undo); },
+  month(b) { const m = view.month || now().slice(0, 7), d = new Date(+m.slice(0, 4), +m.slice(5) - 1 + +b.dataset.by, 1); view.month = iso(d).slice(0, 7); render(); },
+  lift(b) { view.lift = view.lift === b.dataset.n ? null : b.dataset.n; render(); },
+  'rest+'() { const r = S.rest; if (r) { r.end = Math.max(r.end, Date.now()) + 30000; r.total = Math.max(r.total, (r.end - Date.now()) / 1000); save(); tick(); } },
+  restx() { S.rest = null; save(); tick(); },
+  swap(b) {
+    const i = +b.dataset.i, e = workout(theDate(), theIdx()).ex[i], opts = [...new Set([e.base, ...swapsFor(e)])].filter(n => n !== e.n);
+    dialog(`<h2>Swap ${esc(e.n)}</h2><p class="mut">Same sets, reps and effort. It stays swapped until you change it.</p><div style="margin-top:8px">${opts.map(n => `<button type="button" class="opt" data-a="swapto" data-i="${i}" data-n="${esc(n)}">${esc(n)}${n === e.base ? '<span class="mut">Original</span>' : ''}</button>`).join('')}</div>
+      <form id="swf" data-i="${i}"><label class="field">Something else<input id="swn" maxlength="50" autocomplete="off" placeholder="Exercise name"></label><p class="err" id="swe" role="alert"></p><div class="row"><button class="pill">Use this exercise</button><button type="button" class="pill soft" data-a="close">Cancel</button></div></form>`);
+  },
+  swapto(b) { swapTo(+b.dataset.i, b.dataset.n); },
+  choose(b) {
+    const p = PICK[b.id], grid = b.id === 's-week';
+    dialog(`<h2>${p.name}</h2><div class="${grid ? 'weeks' : 'opts'}" role="group" aria-label="${p.name}">${p.opts.map(([v, t]) => { const on = String(v) === p.val; return `<button type="button" class="${grid ? 'dot' : 'opt'} ${on ? 'n' : ''}" data-a="chosen" data-k="${b.id}" data-v="${esc(v)}" aria-pressed="${on}" ${grid ? `aria-label="${esc(t)}"` : ''}>${grid ? v : esc(t) + (on ? `<span class="dot n">${ic('check')}</span>` : '')}</button>`; }).join('')}</div><button type="button" class="pill soft go" data-a="close">Cancel</button>`);
+    $('dlg').querySelector('[aria-pressed=true]')?.focus();
+  },
+  chosen(b) { const {k, v} = b.dataset, same = PICK[k].val === v; $('dlg').close(); if (!same) setting(k, v); render(); $(k)?.focus({preventScroll: true}); },
+  close() { $('dlg').close(); },
+  async copy() { try { await navigator.clipboard.writeText(backup()); toast('Backup copied. Paste it in a note or message.'); } catch { dialog(`<h2>Copy your backup</h2><p>Select all of this text and copy it.</p><label class="field">Backup<textarea id="bk" rows="6" readonly>${esc(backup())}</textarea></label><div class="row"><button class="pill" data-a="close">Close</button></div>`); $('bk').select(); } },
+  async file() { try { await dl.save({filename: `lift-log-backup-${now()}.json`, data: new Blob([backup()], {type: 'application/json'})}); toast('Backup saved'); } catch { toast('Backup was not saved. Try Copy backup.'); } },
+  restore() { dialog(`<h2>Restore a backup</h2><p>${S.prog ? 'This replaces the log on this device.' : 'Bring your log over from another device.'}</p><label class="field">Backup file<input type="file" id="rf" accept=".json,application/json,text/plain"></label><label class="field">Or paste the backup text<textarea id="rt" rows="4"></textarea></label><p class="err" id="rerr" role="alert"></p><div class="row"><button class="pill" data-a="dorestore">Restore</button><button class="pill soft" data-a="close">Cancel</button></div>`); },
+  async dorestore() { const f = $('rf').files[0]; restore(f ? await f.text() : $('rt').value); },
+  erase() { dialog(`<h2>Delete all data?</h2><p>This removes ${plural(all().length, 'workout')} and every daily entry from this device. Without a backup you can't get them back.</p><div class="row"><button class="pill" data-a="doerase">Delete all data</button><button class="pill soft" data-a="close">Keep my data</button></div>`); },
+  doerase() { S = fresh(); save(); $('dlg').close(); to('home', {date: null, idx: null}); tick(); }
+};
+function tidy(date, idx) { const w = S.days[date]?.w[idx]; if (w && !hasSets(w)) delete S.days[date].w[idx]; }
+function swapTo(i, name) {
+  const date = theDate(), idx = theIdx(), W = workout(date, idx), k = `${W.level}-${idx}-${i}`;
+  if (name === W.ex[i].base) delete S.swaps[k]; else S.swaps[k] = name;
+  const x = W.s?.ex[i]; if (x && !x.sets.length) x.n = name;
+  S.draft = null; save(); $('dlg').close(); view.idx = idx; view.open = i; render(); toast(`Swapped to ${name}`);
+}
+
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (b && act[b.dataset.a]) act[b.dataset.a](b); });
+document.addEventListener('submit', ev => {
+  ev.preventDefault(); const f = ev.target;
+  if (f.id === 'lf') logSet(+f.dataset.i, +f.dataset.n);
+  if (f.id === 'swf') { const n = $('swn').value.trim(); n ? swapTo(+f.dataset.i, n) : $('swe').textContent = 'Type a name first.'; }
+});
+document.addEventListener('input', ev => { const id = ev.target.id; if (id === 'fw' || id === 'fr') saveDraft(); else if (/^d-/.test(id)) setDaily(id.slice(2), parse(ev.target.value)); });
+document.addEventListener('focusin', ev => { if (ev.target.matches('.ni')) setTimeout(() => ev.target.select?.(), 0); });
+function setting(id, value) {
+  if (id === 's-level') { S.prog = {id: Date.now(), level: +value, week0: 1}; S.draft = null; toast(`${LEVELS[+value]} program, week 1`); }
+  if (id === 's-week') S.prog = {id: Date.now(), level: S.prog.level, week0: +value};
+  if (id === 's-step') S.step = +value;
+  if (/^s-pri/.test(id)) S.pri[+id.at(-1)] = value;
+  save();
+}
+addEventListener('hashchange', () => { const h = location.hash.slice(1), t = OLD[h] || h; if (TABS.includes(t) && t !== view.tab) { $('toast').hidden = true; if (!view.date) shown = now(); go({tab: t}); } });
+addEventListener('storage', ev => { if (ev.key === KEY && ev.newValue) { load(); render(); tick(); } });      // another tab changed the log
+let rw = innerWidth; addEventListener('resize', () => { if (innerWidth !== rw) { rw = innerWidth; if (view.tab === 'progress') drawCharts(); } });
+// A new day starts when you come back, unless you are in the middle of a late workout
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || view.date || shown === now()) return;
+  const w = S.days[shown]?.w[theIdx()]; if (w && !workout(shown, theIdx()).over && Date.now() - w.ts < 4 * 36e5) return;
+  shown = now(); go({idx: null});
+});
+
+function start(d = {}) {
+  load();
+  for (const k of ['date', 'idx', 'open', 'set', 'month', 'lift']) if (d[k] !== undefined) view[k] = d[k];
+  const h = location.hash.slice(1), t = OLD[h] || h; view.tab = TABS.includes(t) ? t : 'home';
+  const W0 = S.prog && workout(theDate(), theIdx()), mid = W0 && W0.logged && !W0.over;
+  if (mid && !TABS.includes(t) && !view.date) view.tab = 'workout';      // mid-workout: straight back to the set
+  render(); tick();
+  // Mid-workout? Bring the current set straight into view
+  if (mid && view.tab === 'workout') reveal('logger');
+  try { navigator.storage?.persist?.().catch(() => {}); } catch {}
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({date: view.date, idx: view.idx, open: view.open, set: view.set, month: view.month, lift: view.lift}));
+if (hot?.ready) hot.ready(d => start(d || {})); else start(hot?.data || {});
+window.claude?.use?.('downloads').then(x => { dl = x; if (dl && view.tab === 'setup') render(); }).catch(() => {});
+}
+</script>
+</body>
+</html>
